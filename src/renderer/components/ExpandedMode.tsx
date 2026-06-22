@@ -185,11 +185,6 @@ export default function ExpandedMode() {
 
         {/* Todo list area */}
         <div className="flex-1 overflow-hidden p-3">
-          {isViewingHistory && (
-            <div className="text-xs text-gray-400 dark:text-gray-500 mb-2 px-1">
-              只读模式 - 查看历史记录
-            </div>
-          )}
           <TodoList />
         </div>
       </div>

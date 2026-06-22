@@ -9,6 +9,7 @@ export interface Todo {
   order: number                  // user drag sort
   createdAt: string              // ISO datetime
   completedAt: string | null     // ISO datetime
+  lastDeferredAt: string | null  // ISO datetime — when the defer action was triggered
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -18,6 +19,7 @@ export interface AppConfig {
   windowY?: number
   isExpanded?: boolean
   theme?: ThemeMode
+  miniTodoCount?: number  // 迷你模式显示待办数量，1–5，默认1
 }
 
 export interface AppData {
@@ -40,6 +42,7 @@ export interface ElectronAPI {
   saveConfig: (config: Partial<AppConfig>) => Promise<void>
   toggleExpand: () => Promise<void>
   setWindowMode: (mode: 'mini' | 'expanded') => Promise<void>
+  setMiniHeight: (count: number) => Promise<void>
 }
 
 declare global {

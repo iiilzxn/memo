@@ -118,3 +118,19 @@ export function toggleWindowMode(): void {
   const isExpanded = win.getBounds().width > 400
   setWindowMode(isExpanded ? 'mini' : 'expanded')
 }
+
+export function setMiniHeight(count: number): void {
+  if (!win) return
+  // Only applies in mini mode
+  const bounds = win.getBounds()
+  if (bounds.width > 400) return // expanded mode, ignore
+
+  const clamped = Math.max(1, Math.min(5, Math.round(count)))
+  const height = MINI_HEIGHT + (clamped - 1) * 24
+  win.setBounds({
+    x: bounds.x,
+    y: bounds.y - (height - bounds.height), // keep bottom aligned
+    width: MINI_WIDTH,
+    height
+  })
+}

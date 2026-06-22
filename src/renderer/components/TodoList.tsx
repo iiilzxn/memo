@@ -22,7 +22,7 @@ import AddTodo from './AddTodo'
 type TabKey = 'pending' | 'deferred' | 'completed'
 
 export default function TodoList() {
-  const { todos, selectedDate, isReadOnly, reorderTodos, deleteTodo, cancelDefer } = useTodoStore()
+  const { todos, selectedDate, isReadOnly, reorderTodos, deleteTodo, cancelDefer, undoComplete } = useTodoStore()
   const [activeTab, setActiveTab] = useState<TabKey>('pending')
 
   const sensors = useSensors(
@@ -65,11 +65,14 @@ export default function TodoList() {
     return todos.filter(t => t.status === 'deferred')
   }, [todos])
 
-  // Completed todos for the selected date
+  // Completed todos for the selected date (by completion date, not origin)
   const completedTodos = useMemo(() => {
     return todos.filter(t => {
-      const originDate = dayjs(t.originDate).format('YYYY-MM-DD')
-      return t.status === 'completed' && originDate === selected
+      if (t.status !== 'completed') return false
+      const completedDate = t.completedAt
+        ? dayjs(t.completedAt).format('YYYY-MM-DD')
+        : dayjs(t.originDate).format('YYYY-MM-DD')
+      return completedDate === selected
     })
   }, [todos, selected])
 
@@ -226,6 +229,21 @@ export default function TodoList() {
                         完成于 {dayjs(todo.completedAt).format('HH:mm')}
                       </span>
                     )}
+                    {/* Undo complete button */}
+                    <button
+                      onClick={() => undoComplete(todo.id)}
+                      className="no-drag flex-shrink-0 w-6 h-6 flex items-center justify-center
+                                 rounded text-gray-300 dark:text-gray-600 hover:text-indigo-500
+                                 dark:hover:text-indigo-400 hover:bg-indigo-50
+                                 dark:hover:bg-indigo-900/20
+                                 opacity-0 group-hover:opacity-100 transition-all"
+                      title="撤销完成"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="1 4 1 10 7 10" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                      </svg>
+                    </button>
                     {/* Delete button */}
                     <button
                       onClick={() => deleteTodo(todo.id)}

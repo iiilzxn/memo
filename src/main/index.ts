@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { createWindow, getWindow, setWindowMode, toggleWindowMode } from './window'
+import { createWindow, getWindow, setWindowMode, toggleWindowMode, setMiniHeight } from './window'
 import { createTray } from './tray'
 import { loadData, saveData, saveConfig } from './store'
 
@@ -34,6 +34,10 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('set-window-mode', (_event, mode: 'mini' | 'expanded') => {
     setWindowMode(mode)
+  })
+
+  ipcMain.handle('set-mini-height', (_event, count: number) => {
+    setMiniHeight(count)
   })
 
   app.on('activate', () => {
