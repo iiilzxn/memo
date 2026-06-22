@@ -31,14 +31,15 @@ export default function MiniMode() {
 
   const noPendingTodos = pendingTodos.length === 0
   const allDone = todos.length > 0 && todos.filter(t => t.status === 'pending').length === 0
+  const canAddMore = pendingTodos.length < maxVisible
 
-  // Multi-todo column layout only when there are multiple todos to show
-  const useColumnLayout = !noPendingTodos && !quickInput && maxVisible > 1
+  // Column layout whenever maxVisible > 1 (even with just 1 item — for the bottom bar)
+  const useColumnLayout = !quickInput && maxVisible > 1
 
   // Notify main process to adjust mini window height
   useEffect(() => {
-    const visibleCount = Math.max(1, noPendingTodos ? 1 : pendingTodos.length)
-    window.electronAPI.setMiniHeight(visibleCount)
+    const count = Math.max(1, noPendingTodos ? 1 : pendingTodos.length)
+    window.electronAPI.setMiniHeight(count)
   }, [pendingTodos.length, noPendingTodos])
 
   // Focus input when quick add opens
@@ -92,69 +93,97 @@ export default function MiniMode() {
                  bg-white/85 dark:bg-gray-900/90 backdrop-blur-sm
                  border border-gray-200/50 dark:border-gray-700/50
                  rounded-xl shadow-lg shadow-black/5 dark:shadow-black/30
-                 ${useColumnLayout ? 'flex-col py-1.5' : 'items-center'}`}
+                 ${useColumnLayout ? 'flex-col py-1' : 'items-center'}`}
     >
       {useColumnLayout ? (
-        /* ======== Multi-todo column layout (N > 1) ======== */
+        /* ======== Column layout (maxVisible > 1) ======== */
         <>
-          <div className="flex-1 flex flex-col justify-center min-w-0">
-            {pendingTodos.map(todo => (
-              <div key={todo.id} className="flex items-center gap-1.5 min-w-0 group/todo py-0.5">
-                <span className="text-gray-800 dark:text-gray-200 text-xs truncate flex-1">
-                  {todo.content}
-                </span>
-                {todo.deadline && (
-                  <span className="text-[10px] text-orange-500 flex-shrink-0">
-                    {dayjs(todo.deadline).format('MM/DD HH:mm')}
+          {/* Content — vertically centered */}
+          <div className="flex-1 flex flex-col justify-center min-w-0 gap-0.5">
+            {noPendingTodos ? (
+              <span className="text-gray-400 dark:text-gray-500 text-xs text-center">
+                {allDone ? '全部完成 🎉' : '暂无待办'}
+              </span>
+            ) : (
+              pendingTodos.map(todo => (
+                <div key={todo.id}
+                     className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-gray-800 dark:text-gray-200 text-xs truncate flex-1">
+                    {todo.content}
                   </span>
-                )}
+                  {todo.deadline && (
+                    <span className="text-[10px] text-orange-500 flex-shrink-0">
+                      {dayjs(todo.deadline).format('MM/DD HH:mm')}
+                    </span>
+                  )}
+                  {/* ✓ on the right, always visible, same style as single mode */}
+                  <button
+                    onClick={e => handleComplete(e, todo.id)}
+                    className="no-drag w-5 h-5 flex items-center justify-center flex-shrink-0
+                               rounded-full bg-gray-100 dark:bg-gray-800
+                               hover:bg-gray-200 dark:hover:bg-gray-700
+                               text-gray-400 dark:text-gray-500
+                               hover:text-gray-600 dark:hover:text-gray-300
+                               transition-all active:scale-90"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Bottom bar: + centered (if can add), expand always on right */}
+          {canAddMore ? (
+            <div className="flex items-center flex-shrink-0">
+              <div className="flex-1 flex justify-center">
                 <button
-                  onClick={e => handleComplete(e, todo.id)}
+                  onClick={handleOpenQuickInput}
                   className="no-drag w-5 h-5 flex items-center justify-center
-                             rounded-full bg-gray-100 dark:bg-gray-800
-                             hover:bg-gray-200 dark:hover:bg-gray-700
-                             text-gray-400 dark:text-gray-500
-                             hover:text-gray-600 dark:hover:text-gray-300
-                             transition-all active:scale-90
-                             opacity-0 group-hover/todo:opacity-100 flex-shrink-0"
+                             rounded-full bg-indigo-100 hover:bg-indigo-200
+                             text-indigo-500 transition-colors active:scale-90"
                 >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                    <polyline points="20 6 9 17 4 12" />
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
                 </button>
               </div>
-            ))}
-          </div>
-
-          {/* Bottom bar */}
-          <div className="flex items-center justify-between flex-shrink-0 mt-0.5">
-            <button
-              onClick={handleOpenQuickInput}
-              className="no-drag w-5 h-5 flex items-center justify-center
-                         rounded-full hover:bg-gray-100 dark:hover:bg-gray-800
-                         text-gray-400 dark:text-gray-500
-                         hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
-            <button
-              onClick={handleExpand}
-              className="no-drag w-7 h-7 flex items-center justify-center
-                         rounded-full hover:bg-gray-100 dark:hover:bg-gray-800
-                         text-gray-400 dark:text-gray-500
-                         hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="15 3 21 3 21 9" />
-                <polyline points="9 21 3 21 3 15" />
-                <line x1="21" y1="3" x2="14" y2="10" />
-                <line x1="3" y1="21" x2="10" y2="14" />
-              </svg>
-            </button>
-          </div>
+              <button
+                onClick={handleExpand}
+                className="no-drag w-7 h-7 flex items-center justify-center
+                           rounded-full hover:bg-gray-100 dark:hover:bg-gray-800
+                           text-gray-400 dark:text-gray-500
+                           hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-end flex-shrink-0">
+              <button
+                onClick={handleExpand}
+                className="no-drag w-7 h-7 flex items-center justify-center
+                           rounded-full hover:bg-gray-100 dark:hover:bg-gray-800
+                           text-gray-400 dark:text-gray-500
+                           hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              </button>
+            </div>
+          )}
         </>
       ) : quickInput ? (
         /* ======== Quick add input ======== */
@@ -175,9 +204,9 @@ export default function MiniMode() {
           />
           <button
             onClick={handleExpand}
-            className="no-drag w-7 h-7 flex items-center justify-center flex-shrink-0
+            className="no-drag w-7 h-7 flex items-center justify-center flex-shrink-0 ml-1
                        rounded-full hover:bg-gray-100 dark:hover:bg-gray-800
-                       text-gray-400 dark:text-gray-500 ml-1
+                       text-gray-400 dark:text-gray-500
                        hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -200,9 +229,9 @@ export default function MiniMode() {
               onClick={handleOpenQuickInput}
               className="no-drag w-6 h-6 flex items-center justify-center
                          rounded-full bg-indigo-100 hover:bg-indigo-200
-                         text-indigo-500 transition-colors"
+                         text-indigo-500 transition-colors active:scale-90"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
