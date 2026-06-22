@@ -2,6 +2,15 @@
 
 智能桌面备忘录 — 一个基于 Electron 的悬浮窗待办应用。
 
+迷你模式：
+
+<img src="./data/img1.jpg">
+
+
+展开面板
+
+<img src="./data/img2.jpg">
+
 **🤖 此项目 100% 由 AI辅助开发完成。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
